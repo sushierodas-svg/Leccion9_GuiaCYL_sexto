@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guía Interactiva - Análisis de Texto</title>
+    <style>
+        /* --- VARIABLES DE IDENTIDAD VISUAL - COLEGIO ESCOLARIS --- */
+        :root {
+            --naranja: #db6015;
+            --amarillo: #f7be00;
+            --azul-oscuro: #244b5a;
+            --rojo-ladrillo: #993921;
+            --azul-claro: #f0f8ff;
+            --blanco: #ffffff;
+            --gris-claro: #e0e0e0;
+            --verde-exito: #28a745;
+        }
+
+        /* --- ESTILOS GLOBALES --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--azul-claro);
+            color: var(--azul-oscuro);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden; /* Evita scroll general, parece aplicación */
+        }
+
+        /* --- CONTENEDOR PRINCIPAL (LIENZO) --- */
+        #app-container {
+            width: 100%;
+            max-width: 900px;
+            height: 100%;
+            max-height: 600px;
+            background-color: var(--blanco);
+            position: relative;
+            box-shadow: 0 10px 30px rgba(36, 75, 90, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- NAVEGACIÓN (FLECHAS) --- */
+        .nav-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 3rem;
+            color: var(--naranja);
+            background: rgba(255, 255, 255, 0.8);
+            border: none;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            cursor: pointer;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+
+        .nav-arrow:hover {
+            background: var(--naranja);
+            color: var(--blanco);
+            transform: translateY(-50%) scale(1.1);
+        }
+
+        .nav-arrow:active {
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        #prev-btn { left: 10px; }
+        #next-btn { right: 10px; }
+        
+        .hidden-arrow {
+            display: none !important;
+        }
+
+        /* --- DIAPOSITIVAS --- */
+        .slide {
+            display: none;
+            width: 100%;
+            height: 100%;
+            padding: 40px 80px;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            animation: fadeIn 0.5s ease-in-out;
+            overflow-y: auto;
+        }
+
+        .slide.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- TIPOGRAFÍA Y COMPONENTES VISUALES --- */
+        h1, h2, h3 {
+            color: var(--azul-oscuro);
+            margin-bottom: 20px;
+            font-weight: 700;
+        }
+
+        h1 { font-size: 2.5rem; }
+        h2 { font-size: 2rem; color: var(--naranja); }
+        h3 { font-size: 1.5rem; }
+
+        p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .tag-materia {
+            background-color: var(--amarillo);
+            color: var(--azul-oscuro);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        .illustration {
+            font-size: 5rem;
+            margin: 20px 0;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .card {
+            background: var(--azul-claro);
+            padding: 20px;
+            border-radius: 15px;
+            border-left: 5px solid var(--naranja);
+            text-align: left;
+        }
+
+        /* --- ELEMENTOS INTERACTIVOS --- */
+        .btn-option {
+            background-color: var(--blanco);
+            border: 2px solid var(--azul-oscuro);
+            color: var(--azul-oscuro);
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            margin-bottom: 10px;
+            text-align: left;
+        }
+
+        .btn-option:hover {
+            background-color: var(--azul-claro);
+            transform: translateY(-2px);
+        }
+
+        .btn-option.correct {
+            background-color: var(--verde-exito);
+            border-color: var(--verde-exito);
+            color: var(--blanco);
+        }
+
+        .btn-option.incorrect {
+            background-color: var(--rojo-ladrillo);
+            border-color: var(--rojo-ladrillo);
+            color: var(--blanco);
+        }
+
+        .feedback-msg {
+            display: none;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        .feedback-msg.correct {
+            display: block;
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .feedback-msg.incorrect {
+            display: block;
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .btn-retry {
+            background-color: var(--naranja);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 10px;
+            font-size: 1rem;
+        }
+
+        .btn-retry:hover { background-color: var(--rojo-ladrillo); }
+
+        /* --- EXPLORACIÓN VISUAL --- */
+        .interactive-image {
+            position: relative;
+            background: var(--azul-claro);
+            border: 2px dashed var(--azul-oscuro);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            width: 80%;
+            text-align: left;
+        }
+
+        .hotspot {
+            background: var(--amarillo);
+            color: var(--azul-oscuro);
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+        }
+        
+        .hotspot:hover { background: var(--naranja); color: white; }
+
+        .info-box {
+            display: none;
+            background: var(--blanco);
+            padding: 15px;
+            border-left: 4px solid var(--naranja);
+            border-radius: 5px;
+            margin-top: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* --- RESPONSIVE / TABLET / CELULAR --- */
+        @media (max-width: 768px) {
+            .slide { padding: 30px 40px; }
+            .grid-2 { grid-template-columns: 1fr; gap: 10px; }
+            h1 { font-size: 2rem; }
+            h2 { font-size: 1.5rem; }
+            .nav-arrow { width: 45px; height: 45px; font-size: 2rem; }
+            #prev-btn { left: 5px; }
+            #next-btn { right: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        
+        <!-- Flechas de navegación -->
+        <button id="prev-btn" class="nav-arrow" onclick="changeSlide(-1)">⬅️</button>
+        <button id="next-btn" class="nav-arrow" onclick="changeSlide(1)">➡️</button>
+
+        <!-- 1. Portada -->
+        <div class="slide active" id="slide-1">
+            <span class="tag-materia">Colegio Escolaris | Comunicación y Lenguaje | 6° Primaria</span>
+            <div class="illustration">📖🔍</div>
+            <h1>Análisis de Texto</h1>
+            <h2>Lección 9</h2>
+            <p>¡Hola! Qué gusto verte. Hoy nos convertiremos en detectives de lectura. Vamos a aprender a encontrar los secretos más importantes que esconden los textos.</p>
+        </div>
+
+        <!-- 2. Objetivos -->
+        <div class="slide" id="slide-2">
+            <h2>🎯 Nuestro plan de hoy</h2>
+            <p>Al finalizar esta lección, serás capaz de:</p>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>💡 Identificar</h3>
+                    <p>La idea principal y las ideas secundarias en un texto corto.</p>
+                </div>
+                <div class="card">
+                    <h3>✍️ Reconocer</h3>
+                    <p>El propósito del autor (¿Para qué escribió el texto?).</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Activación -->
+        <div class="slide" id="slide-3">
+            <h2>🤔 Piensa un momento...</h2>
+            <div class="illustration">🗣️💭</div>
+            <p>¿Alguna vez viste una película increíble de 2 horas y luego se la contaste a un amigo en solo 3 minutos?</p>
+            <div class="card" style="text-align: center; border-left: none; border-bottom: 5px solid var(--amarillo);">
+                <p><strong>¡Eso es analizar y resumir!</strong> <br>Tomaste lo más importante (idea principal) y dejaste fuera los pequeños detalles. ¡Con los textos escritos hacemos exactamente lo mismo!</p>
+            </div>
+        </div>
+
+        <!-- 4. Palabras clave -->
+        <div class="slide" id="slide-4">
+            <h2>🔑 Palabras Clave</h2>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>🌟 Idea Principal</h3>
+                    <p>Es el corazón del texto. Nos dice de qué trata principalmente el párrafo o la lectura.</p>
+                </div>
+                <div class="card">
+                    <h3>🧩 Ideas Secundarias</h3>
+                    <p>Son los detalles, ejemplos o explicaciones que apoyan a la idea principal.</p>
+                </div>
+            </div>
+            <div class="card" style="margin-top: 15px;">
+                <h3>🎯 Propósito del Autor</h3>
+                <p>La razón por la que el autor escribió el texto (para Informar, Entretener o Persuadir).</p>
+            </div>
+        </div>
+
+        <!-- 5. Contenido Principal -->
+        <div class="slide" id="slide-5">
+            <h2>¿Cómo encuentro la Idea Principal? 🕵️‍♂️</h2>
+            <p>La idea principal suele esconderse muy bien, pero te daré dos pistas para encontrarla:</p>
+            <ul style="text-align: left; display: inline-block; font-size: 1.1rem; line-height: 1.8; margin-bottom: 20px;">
+                <li>📍 <strong>Pista 1:</strong> Muchas veces está en la primera o la última oración del párrafo.</li>
+                <li>📍 <strong>Pista 2:</strong> Pregúntate: <em>"¿De qué o de quién habla el texto en general?"</em></li>
+            </ul>
+            <div class="illustration">💡</div>
+        </div>
+
+        <!-- 6. Exploración visual -->
+        <div class="slide" id="slide-6">
+            <h2>Exploración Visual 🔍</h2>
+            <p>Haz clic en los botones para descubrir cómo se divide este pequeño texto.</p>
+            
+            <div class="interactive-image">
+                <h3 style="margin-bottom: 5px;">El Sistema Solar</h3>
+                <p id="texto-ejemplo" style="font-size: 1rem;">El Sol es la estrella más importante de nuestro sistema. Alrededor de él giran ocho planetas de diferentes tamaños. Además de planetas, hay asteroides y cometas viajando por el espacio.</p>
+                
+                <div style="margin-top: 15px;">
+                    <button class="hotspot" onclick="showInfo('info-1')">Ver Idea Principal</button>
+                    <button class="hotspot" onclick="showInfo('info-2')">Ver Ideas Secundarias</button>
+                </div>
+
+                <div id="info-1" class="info-box">
+                    <strong>Idea Principal:</strong> "El Sol es la estrella más importante de nuestro sistema." (Es el mensaje central).
+                </div>
+                <div id="info-2" class="info-box">
+                    <strong>Ideas Secundarias:</strong> Los ocho planetas, los asteroides y cometas. (Son los detalles que explican qué más hay en el sistema).
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. Actividad de comprensión (Quiz) -->
+        <div class="slide" id="slide-7">
+            <h2>🧠 Ponlo a prueba</h2>
+            <p>Lee el siguiente texto y elige la <strong>idea principal</strong>:</p>
+            <div class="card" style="margin-bottom: 20px; font-style: italic;">
+                "Los perros necesitan cuidados diarios para estar sanos. Deben comer alimento especial, tener agua fresca siempre y salir a pasear para ejercitarse."
+            </div>
+            
+            <div id="act1-options">
+                <button class="btn-option" onclick="checkAnswer('act1', false, this)">A) Los perros toman agua fresca.</button>
+                <button class="btn-option" onclick="checkAnswer('act1', true, this)">B) Los perros necesitan cuidados diarios para estar sanos.</button>
+                <button class="btn-option" onclick="checkAnswer('act1', false, this)">C) Pasear a los perros es un buen ejercicio.</button>
+            </div>
+            
+            <div id="act1-feedback" class="feedback-msg"></div>
+            <button id="act1-retry" class="btn-retry" style="display: none;" onclick="resetActivity('act1')">Intentar nuevamente 🔄</button>
+        </div>
+
+        <!-- 8. Juego Educativo (Propósito del autor) -->
+        <div class="slide" id="slide-8">
+            <h2>🎮 Juego: Descubre el Propósito</h2>
+            <p>Haz clic en el propósito correcto para el siguiente fragmento:</p>
+            <div class="card" style="margin-bottom: 20px; font-style: italic; background: var(--blanco); border: 2px solid var(--amarillo);">
+                "¡Compra el nuevo jugo Súper Frutal! Te dará energía para todo el día y su sabor es incomparable. ¡Búscalo ya en tu tienda favorita!"
+            </div>
+            
+            <div id="act2-options">
+                <button class="btn-option" onclick="checkAnswer('act2', false, this, 'El texto no busca solo dar datos neutros.')">ℹ️ Informar (Dar datos reales)</button>
+                <button class="btn-option" onclick="checkAnswer('act2', false, this, 'El texto no cuenta un chiste o un cuento divertido.')">🎭 Entretener (Divertir al lector)</button>
+                <button class="btn-option" onclick="checkAnswer('act2', true, this, '¡Correcto! El autor quiere convencerte de que compres el jugo.')">📢 Persuadir (Convencer de algo)</button>
+            </div>
+
+            <div id="act2-feedback" class="feedback-msg"></div>
+            <button id="act2-retry" class="btn-retry" style="display: none;" onclick="resetActivity('act2')">Intentar nuevamente 🔄</button>
+        </div>
+
+        <!-- 9. Aplicación práctica -->
+        <div class="slide" id="slide-9">
+            <h2>🛠️ Aplicación en la Vida Real</h2>
+            <p>Imagina que estás leyendo un instructivo para armar un juguete nuevo. ¿Para qué crees que el autor escribió ese texto?</p>
+            
+            <div id="act3-options">
+                <button class="btn-option" onclick="checkAnswer('act3', false, this, 'Los instructivos no suelen ser cuentos o chistes.')">A) Para entretenerme un rato.</button>
+                <button class="btn-option" onclick="checkAnswer('act3', true, this, '¡Exacto! Un instructivo nos da pasos y datos precisos para armar algo.')">B) Para informarme y enseñarme cómo hacerlo.</button>
+                <button class="btn-option" onclick="checkAnswer('act3', false, this, 'El autor no quiere convencerte de comprarlo, ¡ya lo compraste!')">C) Para persuadirme de comprar el juguete.</button>
+            </div>
+
+            <div id="act3-feedback" class="feedback-msg"></div>
+            <button id="act3-retry" class="btn-retry" style="display: none;" onclick="resetActivity('act3')">Intentar nuevamente 🔄</button>
+        </div>
+
+        <!-- 10. Repaso final -->
+        <div class="slide" id="slide-10">
+            <h2>✅ Repaso Rápido (Verdadero o Falso)</h2>
+            <p>Identifica si la siguiente afirmación es Verdadera o Falsa haciendo clic:</p>
+            
+            <div class="card" style="margin-bottom: 20px;">
+                "Las ideas secundarias son más importantes que la idea principal en un texto."
+            </div>
+
+            <div id="act4-options" style="display: flex; gap: 10px;">
+                <button class="btn-option" style="text-align: center;" onclick="checkAnswer('act4', false, this, 'Piénsalo bien. ¿Cuál es el \'corazón\' del texto?')">Verdadero</button>
+                <button class="btn-option" style="text-align: center;" onclick="checkAnswer('act4', true, this, '¡Correcto! Es FALSO. La Idea Principal es la reina, las secundarias solo la apoyan.')">Falso</button>
+            </div>
+
+            <div id="act4-feedback" class="feedback-msg"></div>
+            <button id="act4-retry" class="btn-retry" style="display: none;" onclick="resetActivity('act4')">Intentar nuevamente 🔄</button>
+        </div>
+
+        <!-- 11. Metacognición -->
+        <div class="slide" id="slide-11">
+            <h2>🧠 Mi reflexión de hoy</h2>
+            <div class="illustration">🌱</div>
+            <p>Tómate unos segundos y responde mentalmente o en tus apuntes:</p>
+            <div class="grid-2">
+                <div class="card" style="background: var(--amarillo); color: var(--azul-oscuro); border: none;">
+                    <strong>1.</strong> ¿Qué fue lo nuevo que aprendí hoy sobre los textos?
+                </div>
+                <div class="card" style="background: var(--amarillo); color: var(--azul-oscuro); border: none;">
+                    <strong>2.</strong> ¿En qué otras clases me sirve saber encontrar la idea principal?
+                </div>
+            </div>
+        </div>
+
+        <!-- 12. Cierre y reconocimiento -->
+        <div class="slide" id="slide-12">
+            <h1>¡Felicidades! 🎉</h1>
+            <div class="illustration">🏅</div>
+            <h2>Has completado la Lección 9</h2>
+            <p>Eres todo un detective de textos. Ahora sabes cómo encontrar lo más importante de una lectura y para qué fue escrita. ¡Sigue así, estudiante Escolaris!</p>
+            <span class="tag-materia" style="margin-top: 20px;">Fin de la guía interactiva</span>
+        </div>
+
+    </div>
+
+    <script>
+        // --- LÓGICA DE NAVEGACIÓN ---
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+
+        function updateNavigation() {
+            // Ocultar flecha izquierda en la primera diapositiva
+            if (currentSlide === 0) {
+                prevBtn.classList.add('hidden-arrow');
+            } else {
+                prevBtn.classList.remove('hidden-arrow');
+            }
+
+            // Ocultar flecha derecha en la última diapositiva
+            if (currentSlide === slides.length - 1) {
+                nextBtn.classList.add('hidden-arrow');
+            } else {
+                nextBtn.classList.remove('hidden-arrow');
+            }
+        }
+
+        function changeSlide(direction) {
+            slides[currentSlide].classList.remove('active');
+            currentSlide += direction;
+            
+            // Limites de seguridad
+            if (currentSlide < 0) currentSlide = 0;
+            if (currentSlide >= slides.length) currentSlide = slides.length - 1;
+
+            slides[currentSlide].classList.add('active');
+            updateNavigation();
+        }
+
+        // --- LÓGICA DE EXPLORACIÓN VISUAL ---
+        function showInfo(infoId) {
+            // Ocultar todas las cajas de info primero
+            document.querySelectorAll('.info-box').forEach(box => {
+                box.style.display = 'none';
+            });
+            // Mostrar la seleccionada
+            document.getElementById(infoId).style.display = 'block';
+        }
+
+        // --- LÓGICA DE ACTIVIDADES CON RETROALIMENTACIÓN ---
+        function checkAnswer(activityId, isCorrect, btnElement, customMessage = "") {
+            const optionsContainer = document.getElementById(`${activityId}-options`);
+            const feedbackBox = document.getElementById(`${activityId}-feedback`);
+            const retryBtn = document.getElementById(`${activityId}-retry`);
+            const buttons = optionsContainer.querySelectorAll('.btn-option');
+
+            // Deshabilitar botones temporalmente
+            buttons.forEach(btn => {
+                btn.style.pointerEvents = 'none';
+                btn.classList.remove('correct', 'incorrect');
+            });
+
+            if (isCorrect) {
+                btnElement.classList.add('correct');
+                feedbackBox.className = 'feedback-msg correct';
+                feedbackBox.innerHTML = `✅ ¡Excelente trabajo! ${customMessage}`;
+                retryBtn.style.display = 'none'; // No se necesita reintentar si está bien
+            } else {
+                btnElement.classList.add('incorrect');
+                feedbackBox.className = 'feedback-msg incorrect';
+                
+                let defaultMsg = "Esa no es la respuesta correcta.";
+                feedbackBox.innerHTML = `❌ ${defaultMsg} ${customMessage} <br>¡No te rindas, analiza bien el texto!`;
+                retryBtn.style.display = 'inline-block';
+            }
+        }
+
+        function resetActivity(activityId) {
+            const optionsContainer = document.getElementById(`${activityId}-options`);
+            const feedbackBox = document.getElementById(`${activityId}-feedback`);
+            const retryBtn = document.getElementById(`${activityId}-retry`);
+            const buttons = optionsContainer.querySelectorAll('.btn-option');
+
+            // Limpiar estilos y reactivar botones
+            buttons.forEach(btn => {
+                btn.style.pointerEvents = 'auto';
+                btn.classList.remove('correct', 'incorrect');
+            });
+
+            feedbackBox.style.display = 'none';
+            retryBtn.style.display = 'none';
+        }
+
+        // Inicializar navegación al cargar
+        updateNavigation();
+
+    </script>
+</body>
+</html>
